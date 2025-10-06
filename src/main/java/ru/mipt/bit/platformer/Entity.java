@@ -11,35 +11,14 @@ import static ru.mipt.bit.platformer.util.GdxGameUtils.drawTextureRegionUnscaled
 
 public class Entity {
 
-    public Entity(String texture_path) {
-        texture = new Texture(texture_path);
+    public Entity() {
         rotation = 0f;
-        graphics = new TextureRegion(texture);
-        rectangle = createBoundingRectangle(graphics);
         coordinates = new GridPoint2(0, 0);
     }
 
-    public void dispose() {
-        texture.dispose();
-    }
-
-    public void render(Batch batch) {
-        drawTextureRegionUnscaled(batch, graphics, rectangle, rotation);
-    }
-
-    private final TextureRegion graphics;
-
-    private final Rectangle rectangle;
-
     private final GridPoint2 coordinates;
 
-    private final Texture texture;
-
     private float rotation;
-
-    public Rectangle getRectangle() {
-        return rectangle;
-    }
 
     public GridPoint2 getCoordinates() {
         return coordinates;

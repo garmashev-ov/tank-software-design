@@ -8,11 +8,8 @@ import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.GridPoint2;
 
-import java.util.ArrayList;
-import java.util.List;
 
 import static com.badlogic.gdx.Input.Keys.*;
-import static com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT;
 import static com.badlogic.gdx.math.MathUtils.isEqual;
 import static ru.mipt.bit.platformer.util.GdxGameUtils.*;
 
@@ -23,13 +20,16 @@ public class GameDesktopLauncher implements ApplicationListener {
     private Field field;
 
     private Entity tank;
+    private EntityRenderer tankRenderer;
     private GridPoint2 tankDestinationCoordinates;
     private float tankMovementProgress = 1f;
 
     private Entity tree;
+    private EntityRenderer treeRenderer;
 
     private static final float MOVEMENT_SPEED = 0.4f;
-    private List<Movement> movements;
+
+    private InputHandler inputHandler;
 
     @Override
     public void create() {
@@ -38,42 +38,34 @@ public class GameDesktopLauncher implements ApplicationListener {
         field = new Field("level.tmx", batch);
 
         tankDestinationCoordinates = new GridPoint2(1, 1);
-        tank = new Entity("images/tank_blue.png");
+        tank = new Entity();
         tank.setCoordinates(tankDestinationCoordinates.cpy());
+        tankRenderer = new EntityRenderer(tank, "images/tank_blue.png");
 
-        tree = new Entity("images/greenTree.png");
+        tree = new Entity();
         tree.setCoordinates(1, 3);
+        treeRenderer = new EntityRenderer(tree, "images/greenTree.png");
+        moveRectangleAtTileCenter(field.getGroundLayer(), treeRenderer.getRectangle(), tree.getCoordinates());
 
-        movements = new ArrayList<>();
-        movements.add(new Movement(new GridPoint2(0, 1), 90f, UP, W));
-        movements.add(new Movement(new GridPoint2(-1, 0), -180f, LEFT, A));
-        movements.add(new Movement(new GridPoint2(0, -1), -90f, DOWN, S));
-        movements.add(new Movement(new GridPoint2(1, 0), 0f, RIGHT, D));
+        inputHandler = new InputHandler();
+        inputHandler.bindKey(() -> handleTankMovement(Direction.UP), W, UP);
+        inputHandler.bindKey(() -> handleTankMovement(Direction.DOWN), S, DOWN);
+        inputHandler.bindKey(() -> handleTankMovement(Direction.LEFT), A, LEFT);
+        inputHandler.bindKey(() -> handleTankMovement(Direction.RIGHT), D, RIGHT);
 
-        moveRectangleAtTileCenter(field.getGroundLayer(), tree.getRectangle(), tree.getCoordinates());
     }
 
     @Override
     public void render() {
-        // clear the screen
-        Gdx.gl.glClearColor(0f, 0f, 0.2f, 1f);
-        Gdx.gl.glClear(GL_COLOR_BUFFER_BIT);
+        ClearScreen();
+
+        inputHandler.handleInput();
+
+        // calculate interpolated player screen coordinates
+        field.getTileMovement().moveRectangleBetweenTileCenters(tankRenderer.getRectangle(), tank.getCoordinates(), tankDestinationCoordinates, tankMovementProgress);
 
         // get time passed since the last render
         float deltaTime = Gdx.graphics.getDeltaTime();
-
-        for (Movement movement : movements) {
-            if (movement.isTriggered() && isEqual(tankMovementProgress, 1f)) {
-                if (!tree.getCoordinates().equals(tank.getCoordinates().cpy().add(movement.getDeltaCoordinates()))) {
-                    tankDestinationCoordinates.add(movement.getDeltaCoordinates());
-                    tankMovementProgress = 0f;
-                }
-                tank.setRotation(movement.getRotation());
-            }
-        }
-
-        // calculate interpolated player screen coordinates
-        field.getTileMovement().moveRectangleBetweenTileCenters(tank.getRectangle(), tank.getCoordinates(), tankDestinationCoordinates, tankMovementProgress);
 
         tankMovementProgress = continueProgress(tankMovementProgress, deltaTime, MOVEMENT_SPEED);
         if (isEqual(tankMovementProgress, 1f)) {
@@ -88,10 +80,10 @@ public class GameDesktopLauncher implements ApplicationListener {
         batch.begin();
 
         // render player
-        tank.render(batch);
+        tankRenderer.render(batch);
 
         // render tree obstacle
-        tree.render(batch);
+        treeRenderer.render(batch);
 
         // submit all drawing requests
         batch.end();
@@ -115,10 +107,20 @@ public class GameDesktopLauncher implements ApplicationListener {
     @Override
     public void dispose() {
         // dispose of all the native resources (classes which implement com.badlogic.gdx.utils.Disposable)
-        tree.dispose();
-        tank.dispose();
+        treeRenderer.dispose();
+        tankRenderer.dispose();
         field.dispose();
         batch.dispose();
+    }
+
+    private void handleTankMovement(Direction direction) {
+        if (isEqual(tankMovementProgress, 1f)) {
+            if (!tree.getCoordinates().equals(tank.getCoordinates().cpy().add(direction.getVector()))) {
+                tankDestinationCoordinates.add(direction.getVector());
+                tankMovementProgress = 0f;
+            }
+            tank.setRotation(direction.getRotation());
+        }
     }
 
     public static void main(String[] args) {
