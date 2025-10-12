@@ -19,15 +19,15 @@ public class GameDesktopLauncher implements ApplicationListener {
 
     private Field field;
 
-    private Entity tank;
+    private MovableEntity tank;
     private EntityRenderer tankRenderer;
-    private GridPoint2 tankDestinationCoordinates;
-    private float tankMovementProgress = 1f;
 
     private Entity tree;
     private EntityRenderer treeRenderer;
 
-    private static final float MOVEMENT_SPEED = 0.4f;
+    private static final float TANK_MOVEMENT_SPEED = 0.4f;
+    private static final GridPoint2 TREE_POSITION = new GridPoint2(1, 3);
+    private static final GridPoint2 TANK_START_POSITION = new GridPoint2(1, 1);
 
     private InputHandler inputHandler;
 
@@ -37,13 +37,10 @@ public class GameDesktopLauncher implements ApplicationListener {
 
         field = new Field("level.tmx", batch);
 
-        tankDestinationCoordinates = new GridPoint2(1, 1);
-        tank = new Entity();
-        tank.setCoordinates(tankDestinationCoordinates.cpy());
+        tank = new MovableEntity(TANK_START_POSITION, TANK_MOVEMENT_SPEED);
         tankRenderer = new EntityRenderer(tank, "images/tank_blue.png");
 
-        tree = new Entity();
-        tree.setCoordinates(1, 3);
+        tree = new Entity(TREE_POSITION);
         treeRenderer = new EntityRenderer(tree, "images/greenTree.png");
         moveRectangleAtTileCenter(field.getGroundLayer(), treeRenderer.getRectangle(), tree.getCoordinates());
 
@@ -61,17 +58,13 @@ public class GameDesktopLauncher implements ApplicationListener {
 
         inputHandler.handleInput();
 
-        // calculate interpolated player screen coordinates
-        field.getTileMovement().moveRectangleBetweenTileCenters(tankRenderer.getRectangle(), tank.getCoordinates(), tankDestinationCoordinates, tankMovementProgress);
-
         // get time passed since the last render
         float deltaTime = Gdx.graphics.getDeltaTime();
 
-        tankMovementProgress = continueProgress(tankMovementProgress, deltaTime, MOVEMENT_SPEED);
-        if (isEqual(tankMovementProgress, 1f)) {
-            // record that the player has reached his/her destination
-            tank.setCoordinates(tankDestinationCoordinates);
-        }
+        tank.continueMovementProgress(deltaTime);
+
+        // calculate interpolated player screen coordinates
+        tankRenderer.updatePosition(field.getTileMovement(), tank.getDestinationCoordinates(), tank.getMovementProgress());
 
         // render each tile of the level
         field.render();
@@ -114,12 +107,8 @@ public class GameDesktopLauncher implements ApplicationListener {
     }
 
     private void handleTankMovement(Direction direction) {
-        if (isEqual(tankMovementProgress, 1f)) {
-            if (!tree.getCoordinates().equals(tank.getCoordinates().cpy().add(direction.getVector()))) {
-                tankDestinationCoordinates.add(direction.getVector());
-                tankMovementProgress = 0f;
-            }
-            tank.setRotation(direction.getRotation());
+        if (!tank.willCollide(direction, tree)) {
+            tank.move(direction);
         }
     }
 

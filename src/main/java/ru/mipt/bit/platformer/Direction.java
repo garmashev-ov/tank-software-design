@@ -17,7 +17,7 @@ public enum Direction {
     }
 
     public GridPoint2 getVector() {
-        return vector;
+        return vector.cpy();
     }
 
     public float getRotation() {
