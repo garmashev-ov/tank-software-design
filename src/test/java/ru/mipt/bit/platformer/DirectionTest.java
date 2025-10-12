@@ -22,4 +22,11 @@ class DirectionTest {
         assertEquals(0f, Direction.RIGHT.getRotation());
     }
 
+    @Test
+    void directionVectorsShouldBeImmutable() {
+        GridPoint2 upVector = Direction.UP.getVector();
+        upVector.set(999, 999);
+        assertEquals(new GridPoint2(0, 1), Direction.UP.getVector(),
+                "Direction vector should be immutable");
+    }
 }

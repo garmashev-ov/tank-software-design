@@ -1,41 +1,26 @@
 package ru.mipt.bit.platformer;
 
 import com.badlogic.gdx.math.GridPoint2;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EntityTest {
 
-    private Entity entity;
-
-    @BeforeEach
-    void setUp() {
-        entity = new Entity();
-    }
-
     @Test
-    void entityShouldHaveDefaultCoordinates() {
-        assertEquals(new GridPoint2(0, 0), entity.getCoordinates());
-    }
+    void construct() {
+        GridPoint2 point = new GridPoint2(1, 1);
+        Entity entity = new Entity(point);
+        assertEquals(entity.getCoordinates(), point);
 
-    @Test
-    void shouldSetCoordinatesWithGridPoint() {
-        GridPoint2 newCoordinates = new GridPoint2(5, 3);
-        entity.setCoordinates(newCoordinates);
-
-        assertEquals(newCoordinates, entity.getCoordinates());
-    }
-
-    @Test
-    void shouldSetCoordinatesWithXY() {
-        entity.setCoordinates(2, 7);
-
-        assertEquals(new GridPoint2(2, 7), entity.getCoordinates());
+        point.add(1, 1);
+        entity = new Entity(point);
+        assertEquals(entity.getCoordinates(), point);
     }
 
     @Test
     void shouldUpdateRotation() {
+        Entity entity = new Entity(new GridPoint2(1, 1));
+
         entity.setRotation(45f);
         assertEquals(45f, entity.getRotation(), 0.001f);
 
@@ -46,11 +31,28 @@ class EntityTest {
     @Test
     void settingCoordinatesShouldNotAffectOriginalGridPoint() {
         GridPoint2 originalPoint = new GridPoint2(1, 1);
-        entity.setCoordinates(originalPoint);
+        Entity entity = new Entity(originalPoint);
 
         originalPoint.set(5, 5);
 
         assertEquals(new GridPoint2(1, 1), entity.getCoordinates(),
                 "Entity coordinates should not change when original GridPoint changes");
+    }
+
+    @Test
+    void entityShouldHaveDefaultRotation() {
+        Entity entity = new Entity(new GridPoint2(0, 0));
+        assertEquals(0f, entity.getRotation(), 0.001f,
+                "Entity should have default rotation of 0 degrees");
+    }
+
+    @Test
+    void getCoordinatesShouldReturnCopy() {
+        Entity entity = new Entity(new GridPoint2(2, 3));
+        GridPoint2 coordinates = entity.getCoordinates();
+        coordinates.set(10, 10);
+
+        assertEquals(new GridPoint2(2, 3), entity.getCoordinates(),
+                "getCoordinates() should return a copy");
     }
 }
