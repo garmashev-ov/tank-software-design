@@ -7,6 +7,9 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.GridPoint2;
+import ru.mipt.bit.platformer.tank_manager.AITankController;
+import ru.mipt.bit.platformer.tank_manager.MoveCommand;
+import ru.mipt.bit.platformer.tank_manager.TankManager;
 import ru.mipt.bit.platformer.map_creator.IMapCreator;
 import ru.mipt.bit.platformer.map_creator.MapCreatorFromFile;
 import ru.mipt.bit.platformer.map_creator.MapObjectsTypes;
@@ -19,7 +22,6 @@ import java.util.List;
 import java.util.Map;
 
 import static com.badlogic.gdx.Input.Keys.*;
-import static com.badlogic.gdx.math.MathUtils.isEqual;
 import static ru.mipt.bit.platformer.util.GdxGameUtils.*;
 
 public class GameDesktopLauncher implements ApplicationListener {
@@ -28,14 +30,19 @@ public class GameDesktopLauncher implements ApplicationListener {
 
     private Field field;
 
-    private MovableEntity tank;
-    private EntityRenderer tankRenderer;
+    private MovableEntity playerTank;
 
-    private List<Entity> trees;
+    private List<MovableEntity> allTanks;
+    private List<EntityRenderer> tankRenderers;
+    private List<AITankController> aiControllers;
+
     private List<EntityRenderer> treeRenderers;
+
+    private TankManager tankManager;
 
     private static final float TANK_MOVEMENT_SPEED = 2f;
     private static final int TREES_COUNT = 15;
+    private static final int TOTAL_TANKS_COUNT = 5;
 
     private static final int LEVEL_TILES_WIDTH = 10;
     private static final int LEVEL_TILES_HEIGHT = 8;
@@ -46,7 +53,7 @@ public class GameDesktopLauncher implements ApplicationListener {
     private List<List<MapObjectsTypes>> CreateRandomMap() {
         Map<MapObjectsTypes, Integer> mapObjectsCount = new HashMap<>();
         mapObjectsCount.put(MapObjectsTypes.Tree, TREES_COUNT);
-        mapObjectsCount.put(MapObjectsTypes.Tank, 1);
+        mapObjectsCount.put(MapObjectsTypes.Tank, TOTAL_TANKS_COUNT);
         IMapCreator mapCreator = new RandomMapCreator(LEVEL_TILES_WIDTH, LEVEL_TILES_HEIGHT, mapObjectsCount);
         return mapCreator.CreateMap();
     }
@@ -57,15 +64,19 @@ public class GameDesktopLauncher implements ApplicationListener {
     }
 
     private void initializeEntities(final List<List<MapObjectsTypes>> map) {
-        trees = new ArrayList<>();
+        List<Entity> trees = new ArrayList<>();
         treeRenderers = new ArrayList<>();
+        allTanks = new ArrayList<>();
+        tankRenderers = new ArrayList<>();
+        aiControllers = new ArrayList<>();
+
+        List<GridPoint2> tankPositions = new ArrayList<>();
 
         for (int i = 0; i < map.size(); ++i) {
             for (int j = 0; j < map.get(i).size(); ++j) {
                 MapObjectsTypes type = map.get(i).get(j);
                 if (type == MapObjectsTypes.Tank) {
-                    tank = new MovableEntity(new GridPoint2(j, i), TANK_MOVEMENT_SPEED);
-                    tankRenderer = new EntityRenderer(tank, "images/tank_blue.png");
+                    tankPositions.add(new GridPoint2(j, i));
                 } else if (type == MapObjectsTypes.Tree) {
                     Entity tree = new Entity(new GridPoint2(j, i));
                     EntityRenderer renderer = new EntityRenderer(tree, "images/greenTree.png");
@@ -73,6 +84,26 @@ public class GameDesktopLauncher implements ApplicationListener {
                     trees.add(tree);
                     treeRenderers.add(renderer);
                 }
+            }
+        }
+
+        tankManager = new TankManager(LEVEL_TILES_WIDTH, LEVEL_TILES_HEIGHT, trees);
+
+        boolean isFirstTank = true;
+        for (GridPoint2 position : tankPositions) {
+            MovableEntity tank = new MovableEntity(position, TANK_MOVEMENT_SPEED);
+            allTanks.add(tank);
+            tankManager.addTank(tank);
+
+            if (isFirstTank) {
+                playerTank = tank;
+                EntityRenderer renderer = new EntityRenderer(tank, "images/tank_blue.png");
+                tankRenderers.add(renderer);
+                isFirstTank = false;
+            } else {
+                EntityRenderer renderer = new EntityRenderer(tank, "images/tank_red.png");
+                tankRenderers.add(renderer);
+                aiControllers.add(new AITankController(tank, tankManager));
             }
         }
     }
@@ -102,10 +133,17 @@ public class GameDesktopLauncher implements ApplicationListener {
         // get time passed since the last render
         float deltaTime = Gdx.graphics.getDeltaTime();
 
-        tank.continueMovementProgress(deltaTime);
+        tankManager.updateAllTanks(deltaTime);
 
-        // calculate interpolated player screen coordinates
-        tankRenderer.updatePosition(field.getTileMovement(), tank.getDestinationCoordinates(), tank.getMovementProgress());
+        for (AITankController aiController : aiControllers) {
+            aiController.tryMove();
+        }
+
+        for (int i = 0; i < allTanks.size(); i++) {
+            MovableEntity tank = allTanks.get(i);
+            EntityRenderer renderer = tankRenderers.get(i);
+            renderer.updatePosition(field.getTileMovement(), tank.getDestinationCoordinates(), tank.getMovementProgress());
+        }
 
         // render each tile of the level
         field.render();
@@ -113,8 +151,10 @@ public class GameDesktopLauncher implements ApplicationListener {
         // start recording all drawing commands
         batch.begin();
 
-        // render player
-        tankRenderer.render(batch);
+        // render all tanks
+        for (EntityRenderer renderer : tankRenderers) {
+            renderer.render(batch);
+        }
 
         // render tree obstacle
         for (EntityRenderer tree : treeRenderers) {
@@ -146,18 +186,16 @@ public class GameDesktopLauncher implements ApplicationListener {
         for (EntityRenderer treeRenderer : treeRenderers) {
             treeRenderer.dispose();
         }
-        tankRenderer.dispose();
+        for (EntityRenderer tankRenderer : tankRenderers) {
+            tankRenderer.dispose();
+        }
         field.dispose();
         batch.dispose();
     }
 
     private void handleTankMovement(Direction direction) {
-        for (Entity tree : trees) {
-            if (tank.willCollide(direction, tree)) {
-                return;
-            }
-        }
-        tank.move(direction);
+        MoveCommand command = new MoveCommand(playerTank, direction, tankManager);
+        command.execute();
     }
 
     public static void main(String[] args) {

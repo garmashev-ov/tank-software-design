@@ -1,14 +1,17 @@
-package ru.mipt.bit.platformer;
+package ru.mipt.bit.platformer.entity;
 
 import com.badlogic.gdx.math.GridPoint2;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import ru.mipt.bit.platformer.Direction;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class DirectionTest {
 
     @Test
     void directionShouldHaveCorrectVectors() {
-        assertEquals(new GridPoint2(0, 1), Direction.UP.getVector());
+        Assertions.assertEquals(new GridPoint2(0, 1), Direction.UP.getVector());
         assertEquals(new GridPoint2(0, -1), Direction.DOWN.getVector());
         assertEquals(new GridPoint2(-1, 0), Direction.LEFT.getVector());
         assertEquals(new GridPoint2(1, 0), Direction.RIGHT.getVector());

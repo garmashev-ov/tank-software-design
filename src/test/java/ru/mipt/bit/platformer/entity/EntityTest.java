@@ -1,7 +1,9 @@
-package ru.mipt.bit.platformer;
+package ru.mipt.bit.platformer.entity;
 
 import com.badlogic.gdx.math.GridPoint2;
 import org.junit.jupiter.api.Test;
+import ru.mipt.bit.platformer.Entity;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class EntityTest {

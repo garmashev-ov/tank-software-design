@@ -26,12 +26,17 @@ public class MovableEntity extends Entity {
         }
     }
 
+    public void rotate(float rotation) {
+        if (finishedMove()) {
+            movementProgress = 0f;
+            setRotation(rotation);
+        }
+    }
+
     public void continueMovementProgress(float deltaTime) {
-        if (!destinationCoordinates.equals(coordinates)) {
-            movementProgress = clamp(movementProgress + deltaTime * movementSpeed, 0f, 1f);
-            if (finishedMove()) {
-                coordinates.set(destinationCoordinates);
-            }
+        movementProgress = clamp(movementProgress + deltaTime * movementSpeed, 0f, 1f);
+        if (finishedMove()) {
+            coordinates.set(destinationCoordinates);
         }
     }
 
