@@ -1,5 +1,6 @@
 package ru.mipt.bit.platformer.util;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.maps.Map;
@@ -15,6 +16,7 @@ import com.badlogic.gdx.math.Vector2;
 
 import java.util.NoSuchElementException;
 
+import static com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT;
 import static com.badlogic.gdx.math.MathUtils.clamp;
 
 public final class GdxGameUtils {
@@ -98,5 +100,10 @@ public final class GdxGameUtils {
                 .setWidth(tileWidth)
                 .setHeight(tileHeight)
                 .getCenter(new Vector2());
+    }
+
+    public static void ClearScreen() {
+        Gdx.gl.glClearColor(0f, 0f, 0.2f, 1f);
+        Gdx.gl.glClear(GL_COLOR_BUFFER_BIT);
     }
 }
