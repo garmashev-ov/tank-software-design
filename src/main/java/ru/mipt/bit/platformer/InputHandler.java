@@ -3,26 +3,52 @@ package ru.mipt.bit.platformer;
 import com.badlogic.gdx.Gdx;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 
 public class InputHandler {
     private final Map<Integer, Runnable> keyActions;
+    private final Set<Integer> withReleaseKeys;
+    private final Set<Integer> pressedKeys;
+
+    public enum PressType {
+        WITH_RELEASE,
+        WHEN_PRESSED;
+    }
 
     public InputHandler() {
         keyActions = new HashMap<>();
+        pressedKeys = new HashSet<>();
+        withReleaseKeys = new HashSet<>();
     }
 
-    public void bindKey(Runnable action, int... keyCodes) {
+    public void bindKey(Runnable action, PressType pressType, int... keyCodes) {
         for (int key : keyCodes) {
             keyActions.put(key, action);
+        }
+        if (pressType == PressType.WITH_RELEASE) {
+            for (int key : keyCodes) {
+                withReleaseKeys.add(key);
+            }
         }
     }
 
     public void handleInput() {
         for (Map.Entry<Integer, Runnable> entry : keyActions.entrySet()) {
-            if (Gdx.input.isKeyPressed(entry.getKey())) {
-                entry.getValue().run();
+            Integer key = entry.getKey();
+            if (Gdx.input.isKeyPressed(key)) {
+                if (withReleaseKeys.contains(key)) {
+                    if (!pressedKeys.contains(key)) {
+                        entry.getValue().run();
+                        pressedKeys.add(key);
+                    }
+                } else {
+                    entry.getValue().run();
+                }
+            } else if (withReleaseKeys.contains(key)) {
+                pressedKeys.remove(key);
             }
         }
     }

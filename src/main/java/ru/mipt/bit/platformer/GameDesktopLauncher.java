@@ -7,6 +7,10 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.GridPoint2;
+import ru.mipt.bit.platformer.health.HealthProvider;
+import ru.mipt.bit.platformer.renderer.EntityRenderer;
+import ru.mipt.bit.platformer.renderer.HealthBarRendererDecorator;
+import ru.mipt.bit.platformer.renderer.IRenderer;
 import ru.mipt.bit.platformer.tank_manager.AITankController;
 import ru.mipt.bit.platformer.tank_manager.MoveCommand;
 import ru.mipt.bit.platformer.tank_manager.TankManager;
@@ -16,10 +20,7 @@ import ru.mipt.bit.platformer.map_creator.MapObjectsTypes;
 import ru.mipt.bit.platformer.map_creator.RandomMapCreator;
 
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import static com.badlogic.gdx.Input.Keys.*;
 import static ru.mipt.bit.platformer.util.GdxGameUtils.*;
@@ -33,33 +34,27 @@ public class GameDesktopLauncher implements ApplicationListener {
     private MovableEntity playerTank;
 
     private List<MovableEntity> allTanks;
-    private List<EntityRenderer> tankRenderers;
+    private List<IRenderer> tankRenderers;
     private List<AITankController> aiControllers;
 
     private List<EntityRenderer> treeRenderers;
 
     private TankManager tankManager;
-
-    private static final float TANK_MOVEMENT_SPEED = 2f;
-    private static final int TREES_COUNT = 15;
-    private static final int TOTAL_TANKS_COUNT = 5;
-
-    private static final int LEVEL_TILES_WIDTH = 10;
-    private static final int LEVEL_TILES_HEIGHT = 8;
-    private static final int TILE_SIZE = 128;
+    private HealthProvider healthProvider;
 
     private InputHandler inputHandler;
 
     private List<List<MapObjectsTypes>> CreateRandomMap() {
         Map<MapObjectsTypes, Integer> mapObjectsCount = new HashMap<>();
-        mapObjectsCount.put(MapObjectsTypes.Tree, TREES_COUNT);
-        mapObjectsCount.put(MapObjectsTypes.Tank, TOTAL_TANKS_COUNT);
-        IMapCreator mapCreator = new RandomMapCreator(LEVEL_TILES_WIDTH, LEVEL_TILES_HEIGHT, mapObjectsCount);
+        mapObjectsCount.put(MapObjectsTypes.Tree, GameConfig.TREES_COUNT);
+        mapObjectsCount.put(MapObjectsTypes.Tank, GameConfig.TOTAL_TANKS_COUNT);
+        IMapCreator mapCreator = new RandomMapCreator(GameConfig.LEVEL_TILES_WIDTH, GameConfig.LEVEL_TILES_HEIGHT, mapObjectsCount);
         return mapCreator.CreateMap();
     }
 
+    @SuppressWarnings("unused")
     private List<List<MapObjectsTypes>> CreateMapFromFile() {
-        IMapCreator mapCreator = new MapCreatorFromFile("src/main/resources/level_map.txt");
+        IMapCreator mapCreator = new MapCreatorFromFile(GameConfig.LEVEL_MAP_PATH);
         return mapCreator.CreateMap();
     }
 
@@ -79,7 +74,7 @@ public class GameDesktopLauncher implements ApplicationListener {
                     tankPositions.add(new GridPoint2(j, i));
                 } else if (type == MapObjectsTypes.Tree) {
                     Entity tree = new Entity(new GridPoint2(j, i));
-                    EntityRenderer renderer = new EntityRenderer(tree, "images/greenTree.png");
+                    EntityRenderer renderer = new EntityRenderer(tree, GameConfig.TREE_TEXTURE_PATH);
                     moveRectangleAtTileCenter(field.getGroundLayer(), renderer.getRectangle(), tree.getCoordinates());
                     trees.add(tree);
                     treeRenderers.add(renderer);
@@ -87,41 +82,52 @@ public class GameDesktopLauncher implements ApplicationListener {
             }
         }
 
-        tankManager = new TankManager(LEVEL_TILES_WIDTH, LEVEL_TILES_HEIGHT, trees);
+        tankManager = new TankManager(GameConfig.LEVEL_TILES_WIDTH, GameConfig.LEVEL_TILES_HEIGHT, trees);
+        Random random = new Random();
 
         boolean isFirstTank = true;
         for (GridPoint2 position : tankPositions) {
-            MovableEntity tank = new MovableEntity(position, TANK_MOVEMENT_SPEED);
+            MovableEntity tank = new MovableEntity(position, GameConfig.TANK_MOVEMENT_SPEED);
             allTanks.add(tank);
             tankManager.addTank(tank);
 
+            healthProvider.registerEntity(tank, GameConfig.MAX_TANK_HEALTH);
+            int initialHealth = GameConfig.MIN_TANK_HEALTH + random.nextInt(GameConfig.MAX_TANK_HEALTH - GameConfig.MIN_TANK_HEALTH);
+            healthProvider.getHealth(tank).setHealth(initialHealth);
+
+            IRenderer renderer;
             if (isFirstTank) {
                 playerTank = tank;
-                EntityRenderer renderer = new EntityRenderer(tank, "images/tank_blue.png");
-                tankRenderers.add(renderer);
+                renderer = new EntityRenderer(tank, GameConfig.PLAYER_TANK_TEXTURE_PATH);
+                renderer = new HealthBarRendererDecorator(renderer, tank, healthProvider);
                 isFirstTank = false;
             } else {
-                EntityRenderer renderer = new EntityRenderer(tank, "images/tank_red.png");
-                tankRenderers.add(renderer);
+                renderer = new EntityRenderer(tank, GameConfig.OTHER_TANK_TEXTURE_PATH);
+                renderer = new HealthBarRendererDecorator(renderer, tank, healthProvider);
                 aiControllers.add(new AITankController(tank, tankManager));
             }
+
+            tankRenderers.add(renderer);
         }
     }
 
     @Override
     public void create() {
         batch = new SpriteBatch();
+        healthProvider = new HealthProvider();
 
-        field = new Field("level.tmx", batch);
+        field = new Field(GameConfig.FIELD_PATH, batch);
 
         final List<List<MapObjectsTypes>> map = CreateRandomMap();
         initializeEntities(map);
 
         inputHandler = new InputHandler();
-        inputHandler.bindKey(() -> handleTankMovement(Direction.UP), W, UP);
-        inputHandler.bindKey(() -> handleTankMovement(Direction.DOWN), S, DOWN);
-        inputHandler.bindKey(() -> handleTankMovement(Direction.LEFT), A, LEFT);
-        inputHandler.bindKey(() -> handleTankMovement(Direction.RIGHT), D, RIGHT);
+        inputHandler.bindKey(() -> handleTankMovement(Direction.UP), InputHandler.PressType.WHEN_PRESSED, W, UP);
+        inputHandler.bindKey(() -> handleTankMovement(Direction.DOWN), InputHandler.PressType.WHEN_PRESSED, S, DOWN);
+        inputHandler.bindKey(() -> handleTankMovement(Direction.LEFT), InputHandler.PressType.WHEN_PRESSED, A, LEFT);
+        inputHandler.bindKey(() -> handleTankMovement(Direction.RIGHT), InputHandler.PressType.WHEN_PRESSED, D, RIGHT);
+
+        inputHandler.bindKey(() -> healthProvider.setIsShowHealth(!healthProvider.getIsShowHealth()), InputHandler.PressType.WITH_RELEASE, L);
     }
 
     @Override
@@ -141,7 +147,7 @@ public class GameDesktopLauncher implements ApplicationListener {
 
         for (int i = 0; i < allTanks.size(); i++) {
             MovableEntity tank = allTanks.get(i);
-            EntityRenderer renderer = tankRenderers.get(i);
+            IRenderer renderer = tankRenderers.get(i);
             renderer.updatePosition(field.getTileMovement(), tank.getDestinationCoordinates(), tank.getMovementProgress());
         }
 
@@ -152,7 +158,7 @@ public class GameDesktopLauncher implements ApplicationListener {
         batch.begin();
 
         // render all tanks
-        for (EntityRenderer renderer : tankRenderers) {
+        for (IRenderer renderer : tankRenderers) {
             renderer.render(batch);
         }
 
@@ -186,7 +192,7 @@ public class GameDesktopLauncher implements ApplicationListener {
         for (EntityRenderer treeRenderer : treeRenderers) {
             treeRenderer.dispose();
         }
-        for (EntityRenderer tankRenderer : tankRenderers) {
+        for (IRenderer tankRenderer : tankRenderers) {
             tankRenderer.dispose();
         }
         field.dispose();
@@ -200,7 +206,7 @@ public class GameDesktopLauncher implements ApplicationListener {
 
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
-        config.setWindowedMode(TILE_SIZE * LEVEL_TILES_WIDTH, TILE_SIZE * LEVEL_TILES_HEIGHT);
+        config.setWindowedMode(GameConfig.TILE_SIZE * GameConfig.LEVEL_TILES_WIDTH, GameConfig.TILE_SIZE * GameConfig.LEVEL_TILES_HEIGHT);
         new Lwjgl3Application(new GameDesktopLauncher(), config);
     }
 }
