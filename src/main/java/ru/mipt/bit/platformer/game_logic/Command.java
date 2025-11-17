@@ -1,4 +1,4 @@
-package ru.mipt.bit.platformer.tank_manager;
+package ru.mipt.bit.platformer.game_logic;
 
 
 public interface Command {

@@ -16,7 +16,8 @@ public class Field {
     Field(String level_file_path, Batch batch) {
         level = new TmxMapLoader().load(level_file_path);
         TiledMapTileLayer groundLayer = getSingleLayer(level);
-        tileMovement = new TileMovement(groundLayer, Interpolation.smooth);
+        smoothTileMovement = new TileMovement(groundLayer, Interpolation.smooth);
+        linearTileMovement = new TileMovement(groundLayer, Interpolation.linear);
         levelRenderer = createSingleLayerMapRenderer(level, batch);
     }
 
@@ -32,13 +33,18 @@ public class Field {
     private final TiledMap level;
 
     private final MapRenderer levelRenderer;
-    private final TileMovement tileMovement;
+    private final TileMovement smoothTileMovement;
+    private final TileMovement linearTileMovement;
 
-    public TileMovement getTileMovement() {
-        return tileMovement;
+    public TileMovement getSmoothTileMovement() {
+        return smoothTileMovement;
     }
 
-    TiledMapTileLayer getGroundLayer() {
+    public TileMovement getLinearTileMovement() {
+        return linearTileMovement;
+    }
+
+    public TiledMapTileLayer getGroundLayer() {
         return getSingleLayer(level);
     }
 }

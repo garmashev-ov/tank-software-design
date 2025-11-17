@@ -4,8 +4,10 @@ import com.badlogic.gdx.math.GridPoint2;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import ru.mipt.bit.platformer.Direction;
-import ru.mipt.bit.platformer.Entity;
-import ru.mipt.bit.platformer.MovableEntity;
+import ru.mipt.bit.platformer.game_objects.Entity;
+import ru.mipt.bit.platformer.game_objects.MovableEntity;
+import ru.mipt.bit.platformer.game_logic.AITankController;
+import ru.mipt.bit.platformer.game_logic.CollisionManager;
 
 import java.util.ArrayList;
 
@@ -13,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AITankControllerTest {
 
-    private TankManager tankManager;
+    private CollisionManager collisionManager;
     private MovableEntity tank;
     private AITankController aiController;
     private static final float MOVEMENT_SPEED = 1f;
@@ -23,10 +25,10 @@ class AITankControllerTest {
 
     @BeforeEach
     void setUp() {
-        tankManager = new TankManager(LEVEL_WIDTH, LEVEL_HEIGHT, new ArrayList<>());
+        collisionManager = new CollisionManager(LEVEL_WIDTH, LEVEL_HEIGHT, new ArrayList<>());
         tank = new MovableEntity(new GridPoint2(5, 5), MOVEMENT_SPEED);
-        tankManager.addTank(tank);
-        aiController = new AITankController(tank, tankManager);
+        collisionManager.addTank(tank);
+        aiController = new AITankController(tank, collisionManager);
     }
 
     @Test
@@ -53,13 +55,13 @@ class AITankControllerTest {
     @Test
     void tryMoveShouldNotMoveWhenOutOfBounds() {
         tank = new MovableEntity(new GridPoint2(0, 0), MOVEMENT_SPEED);
-        tankManager = new TankManager(LEVEL_WIDTH, LEVEL_HEIGHT, new ArrayList<>());
-        tankManager.addTank(tank);
-        aiController = new AITankController(tank, tankManager);
+        collisionManager = new CollisionManager(LEVEL_WIDTH, LEVEL_HEIGHT, new ArrayList<>());
+        collisionManager.addTank(tank);
+        aiController = new AITankController(tank, collisionManager);
         
         for (int i = 0; i < 1000; i++) {
             aiController.tryMove();
-            tankManager.updateAllTanks(TIME_TO_MOVE);
+            collisionManager.updateAllTanks(TIME_TO_MOVE);
             assertTrue(tank.finishedMove());
             GridPoint2 destination = tank.getDestinationCoordinates();
             assertTrue(destination.x >= 0 && destination.x < LEVEL_WIDTH);
@@ -71,16 +73,16 @@ class AITankControllerTest {
     void tryMoveShouldRespectCollisions() {
 
         MovableEntity obstacleTank = new MovableEntity(new GridPoint2(5, 6), MOVEMENT_SPEED);
-        tankManager.addTank(obstacleTank);
+        collisionManager.addTank(obstacleTank);
         MovableEntity obstacleTank2 = new MovableEntity(new GridPoint2(5, 4), MOVEMENT_SPEED);
-        tankManager.addTank(obstacleTank2);
+        collisionManager.addTank(obstacleTank2);
         Entity obstacle = new Entity(new GridPoint2(4, 5));
-        tankManager.addObstacle(obstacle);
+        collisionManager.addObstacle(obstacle);
 
 
         for (int i = 0; i < 1000; i++) {
             aiController.tryMove();
-            tankManager.updateAllTanks(TIME_TO_MOVE);
+            collisionManager.updateAllTanks(TIME_TO_MOVE);
             assertTrue(tank.finishedMove());
             assertNotEquals(new GridPoint2(5, 6), tank.getDestinationCoordinates());
             assertNotEquals(new GridPoint2(5, 4), tank.getDestinationCoordinates());

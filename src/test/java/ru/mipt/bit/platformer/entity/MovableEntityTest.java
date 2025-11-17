@@ -4,8 +4,8 @@ import com.badlogic.gdx.math.GridPoint2;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import ru.mipt.bit.platformer.Direction;
-import ru.mipt.bit.platformer.Entity;
-import ru.mipt.bit.platformer.MovableEntity;
+import ru.mipt.bit.platformer.game_objects.Entity;
+import ru.mipt.bit.platformer.game_objects.MovableEntity;
 
 import static org.junit.jupiter.api.Assertions.*;
 

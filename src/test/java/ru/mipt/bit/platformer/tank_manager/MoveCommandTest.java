@@ -4,8 +4,10 @@ import com.badlogic.gdx.math.GridPoint2;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import ru.mipt.bit.platformer.Direction;
-import ru.mipt.bit.platformer.Entity;
-import ru.mipt.bit.platformer.MovableEntity;
+import ru.mipt.bit.platformer.game_objects.Entity;
+import ru.mipt.bit.platformer.game_objects.MovableEntity;
+import ru.mipt.bit.platformer.game_logic.CollisionManager;
+import ru.mipt.bit.platformer.game_logic.MoveCommand;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class MoveCommandTest {
 
-    private TankManager tankManager;
+    private CollisionManager collisionManager;
     private MovableEntity tank;
     private static final float MOVEMENT_SPEED = 1f;
     private static final float TIME_TO_MOVE = (1f + 0.0001f) / MOVEMENT_SPEED;
@@ -24,14 +26,14 @@ class MoveCommandTest {
 
     @BeforeEach
     void setUp() {
-        tankManager = new TankManager(LEVEL_WIDTH, LEVEL_HEIGHT, new ArrayList<>());
+        collisionManager = new CollisionManager(LEVEL_WIDTH, LEVEL_HEIGHT, new ArrayList<>());
         tank = new MovableEntity(new GridPoint2(2, 2), MOVEMENT_SPEED);
-        tankManager.addTank(tank);
+        collisionManager.addTank(tank);
     }
 
     @Test
     void executeShouldMoveTankWhenNoObstacles() {
-        MoveCommand command = new MoveCommand(tank, Direction.UP, tankManager);
+        MoveCommand command = new MoveCommand(tank, Direction.UP, collisionManager);
         
         assertTrue(command.execute());
         assertEquals(new GridPoint2(2, 3), tank.getDestinationCoordinates());
@@ -41,7 +43,7 @@ class MoveCommandTest {
     @Test
     void executeShouldNotMoveWhenTankIsMoving() {
         tank.move(Direction.UP);
-        MoveCommand command = new MoveCommand(tank, Direction.RIGHT, tankManager);
+        MoveCommand command = new MoveCommand(tank, Direction.RIGHT, collisionManager);
         
         assertFalse(command.execute());
         assertEquals(new GridPoint2(2, 3), tank.getDestinationCoordinates());
@@ -50,15 +52,15 @@ class MoveCommandTest {
     @Test
     void executeShouldNotMoveWhenOutOfBounds() {
         tank = new MovableEntity(new GridPoint2(0, 0), MOVEMENT_SPEED);
-        tankManager = new TankManager(LEVEL_WIDTH, LEVEL_HEIGHT, new ArrayList<>());
-        tankManager.addTank(tank);
+        collisionManager = new CollisionManager(LEVEL_WIDTH, LEVEL_HEIGHT, new ArrayList<>());
+        collisionManager.addTank(tank);
         
-        MoveCommand command = new MoveCommand(tank, Direction.DOWN, tankManager);
+        MoveCommand command = new MoveCommand(tank, Direction.DOWN, collisionManager);
         command.execute();
         assertEquals(new GridPoint2(0, 0), tank.getCoordinates());
-        tankManager.updateAllTanks(TIME_TO_MOVE);
+        collisionManager.updateAllTanks(TIME_TO_MOVE);
 
-        command = new MoveCommand(tank, Direction.LEFT, tankManager);
+        command = new MoveCommand(tank, Direction.LEFT, collisionManager);
         command.execute();
         assertEquals(new GridPoint2(0, 0), tank.getCoordinates());
     }
@@ -68,10 +70,10 @@ class MoveCommandTest {
         Entity obstacle = new Entity(new GridPoint2(2, 3));
         List<Entity> obstacles = new ArrayList<>();
         obstacles.add(obstacle);
-        tankManager = new TankManager(LEVEL_WIDTH, LEVEL_HEIGHT, obstacles);
-        tankManager.addTank(tank);
+        collisionManager = new CollisionManager(LEVEL_WIDTH, LEVEL_HEIGHT, obstacles);
+        collisionManager.addTank(tank);
         
-        MoveCommand command = new MoveCommand(tank, Direction.UP, tankManager);
+        MoveCommand command = new MoveCommand(tank, Direction.UP, collisionManager);
         command.execute();
         assertEquals(new GridPoint2(2, 2), tank.getCoordinates());
     }
@@ -79,9 +81,9 @@ class MoveCommandTest {
     @Test
     void executeShouldNotMoveWhenCollidingWithOtherTank() {
         MovableEntity otherTank = new MovableEntity(new GridPoint2(2, 3), MOVEMENT_SPEED);
-        tankManager.addTank(otherTank);
+        collisionManager.addTank(otherTank);
         
-        MoveCommand command = new MoveCommand(tank, Direction.UP, tankManager);
+        MoveCommand command = new MoveCommand(tank, Direction.UP, collisionManager);
         command.execute();
         assertEquals(new GridPoint2(2, 2), tank.getCoordinates());
     }
