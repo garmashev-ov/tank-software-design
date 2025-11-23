@@ -3,7 +3,7 @@ package ru.mipt.bit.platformer.entity;
 import com.badlogic.gdx.math.GridPoint2;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
-import ru.mipt.bit.platformer.Direction;
+import ru.mipt.bit.platformer.game_objects.Direction;
 import ru.mipt.bit.platformer.game_objects.Entity;
 import ru.mipt.bit.platformer.game_objects.MovableEntity;
 

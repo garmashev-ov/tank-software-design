@@ -1,6 +1,7 @@
 package ru.mipt.bit.platformer;
 
 import com.badlogic.gdx.Gdx;
+import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -9,6 +10,7 @@ import java.util.Set;
 import static com.badlogic.gdx.Input.Keys.*;
 
 
+@Component
 public class InputHandler {
     private final Map<Integer, Runnable> keyActions;
     private final Set<Integer> withReleaseKeys;
@@ -40,9 +42,9 @@ public class InputHandler {
         for (Map.Entry<Integer, Runnable> entry : keyActions.entrySet()) {
             Integer key = entry.getKey();
             if (Gdx.input.isKeyPressed(key)) {
-//                if (key == SPACE) {
+                if (key == SPACE) {
 //                    System.out.println("space pressed");
-//                }
+                }
                 if (withReleaseKeys.contains(key)) {
                     if (!pressedKeys.contains(key)) {
                         entry.getValue().run();

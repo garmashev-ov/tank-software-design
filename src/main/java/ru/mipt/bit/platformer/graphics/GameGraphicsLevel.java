@@ -1,16 +1,20 @@
 package ru.mipt.bit.platformer.graphics;
 
 import com.badlogic.gdx.graphics.g2d.Batch;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Component;
 import ru.mipt.bit.platformer.*;
 import ru.mipt.bit.platformer.game_objects.Bullet;
 import ru.mipt.bit.platformer.game_objects.Entity;
+import ru.mipt.bit.platformer.game_objects.Field;
 import ru.mipt.bit.platformer.game_objects.MovableEntity;
 import ru.mipt.bit.platformer.health.HealthProvider;
 import ru.mipt.bit.platformer.observer.Observer;
 import ru.mipt.bit.platformer.renderer.EntityRenderer;
 import ru.mipt.bit.platformer.renderer.HealthBarRendererDecorator;
 import ru.mipt.bit.platformer.renderer.IRenderer;
-import ru.mipt.bit.platformer.util.TileMovement;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -19,24 +23,26 @@ import java.util.Map;
 
 import static ru.mipt.bit.platformer.util.GdxGameUtils.moveRectangleAtTileCenter;
 
+@Component
 public class GameGraphicsLevel implements Observer {
-    private final Field field;
-    private final Batch batch;
+    @Autowired
+    @Lazy
+    private Field field;
+    @Autowired
+    @Lazy
+    private Batch batch;
+    @Autowired
     private final HealthProvider healthProvider;
+    private final ApplicationContext context;
 
     private final Map<MovableEntity, IRenderer> tankRenderers = new HashMap<>();
     private final Map<Bullet, IRenderer> bulletRenderers = new HashMap<>();
     private final List<EntityRenderer> treeRenderers = new ArrayList<>();
 
-    private final TileMovement tankTileMovement;
-    private final TileMovement bulletTileMovement;
 
-    public GameGraphicsLevel(Field field, Batch batch, HealthProvider healthProvider) {
-        this.field = field;
-        this.batch = batch;
+    public GameGraphicsLevel(HealthProvider healthProvider, ApplicationContext context) {
         this.healthProvider = healthProvider;
-        this.tankTileMovement = field.getSmoothTileMovement();
-        this.bulletTileMovement = field.getLinearTileMovement();
+        this.context = context;
     }
 
 
@@ -46,7 +52,7 @@ public class GameGraphicsLevel implements Observer {
         }
 
         for (Entity tree : trees) {
-            EntityRenderer renderer = new EntityRenderer(tree, GameConfig.TREE_TEXTURE_PATH);
+            EntityRenderer renderer = context.getBean(EntityRenderer.class, tree, GameConfig.TREE_TEXTURE_PATH);
             moveRectangleAtTileCenter(field.getGroundLayer(), renderer.getRectangle(), tree.getCoordinates());
             treeRenderers.add(renderer);
         }
@@ -92,16 +98,14 @@ public class GameGraphicsLevel implements Observer {
 
 
     private IRenderer createTankRenderer(MovableEntity tank, String texturePath) {
-        EntityRenderer baseRenderer = new EntityRenderer(tank, texturePath);
-        return new HealthBarRendererDecorator(baseRenderer, tank, healthProvider);
+        EntityRenderer baseRenderer = context.getBean(EntityRenderer.class, tank, texturePath);
+        return context.getBean(HealthBarRendererDecorator.class, baseRenderer, tank, healthProvider);
     }
 
 
     private IRenderer createBulletRenderer(Bullet bullet) {
-        return new EntityRenderer(bullet, GameConfig.BULLET_TEXTURE_PATH);
+        return context.getBean(EntityRenderer.class, bullet, GameConfig.BULLET_TEXTURE_PATH);
     }
-
-
 
 
     public void render() {
@@ -112,14 +116,14 @@ public class GameGraphicsLevel implements Observer {
         for (Map.Entry<MovableEntity, IRenderer> entry : tankRenderers.entrySet()) {
             IRenderer renderer = entry.getValue();
             MovableEntity tank = entry.getKey();
-            renderer.updatePosition(tankTileMovement, tank.getDestinationCoordinates(), tank.getMovementProgress());
+            renderer.updatePosition(field.getSmoothTileMovement(), tank.getDestinationCoordinates(), tank.getMovementProgress());
             renderer.render(batch);
         }
 
         for (Map.Entry<Bullet, IRenderer> entry : bulletRenderers.entrySet()) {
             IRenderer renderer = entry.getValue();
             MovableEntity bullet = entry.getKey();
-            renderer.updatePosition(bulletTileMovement, bullet.getDestinationCoordinates(), bullet.getMovementProgress());
+            renderer.updatePosition(field.getLinearTileMovement(), bullet.getDestinationCoordinates(), bullet.getMovementProgress());
             renderer.render(batch);
         }
 

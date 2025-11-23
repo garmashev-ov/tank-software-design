@@ -1,12 +1,12 @@
 package ru.mipt.bit.platformer.game_logic;
 
 import com.badlogic.gdx.math.GridPoint2;
+import org.springframework.context.ApplicationContext;
+import org.springframework.stereotype.Component;
 import ru.mipt.bit.platformer.*;
-import ru.mipt.bit.platformer.game_objects.Bullet;
-import ru.mipt.bit.platformer.game_objects.Entity;
-import ru.mipt.bit.platformer.game_objects.MovableEntity;
-import ru.mipt.bit.platformer.game_objects.Tank;
+import ru.mipt.bit.platformer.game_objects.*;
 import ru.mipt.bit.platformer.health.HealthProvider;
+import ru.mipt.bit.platformer.map_creator.IMapCreator;
 import ru.mipt.bit.platformer.map_creator.MapObjectsTypes;
 import ru.mipt.bit.platformer.observer.Observable;
 
@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Random;
 
 
+@Component
 public class GameLogicLevel extends Observable {
     private final CollisionManager collisionManager;
     private final List<AITankController> aiControllers;
@@ -24,14 +25,16 @@ public class GameLogicLevel extends Observable {
     private final HealthProvider healthProvider;
 
 
-    public GameLogicLevel(int levelWidth, int levelHeight, final List<List<MapObjectsTypes>> map, HealthProvider healthProvider) {
+    public GameLogicLevel(int levelWidth, int levelHeight, IMapCreator mapCreator, HealthProvider healthProvider, CollisionManager collisionManager, ApplicationContext context, Random random) {
         this.levelWidth = levelWidth;
         this.levelHeight = levelHeight;
         this.healthProvider = healthProvider;
+        this.collisionManager = collisionManager;
 
-        collisionManager = new CollisionManager(levelWidth, levelHeight);
         aiControllers = new ArrayList<>();
         playerTank = new Tank(new GridPoint2(0, 0), 0);
+
+        final List<List<MapObjectsTypes>> map = mapCreator.CreateMap();
 
         List<GridPoint2> tankPositions = new ArrayList<>();
 
@@ -47,7 +50,6 @@ public class GameLogicLevel extends Observable {
             }
         }
 
-        Random random = new Random();
         boolean isFirstTank = true;
 
         for (GridPoint2 position : tankPositions) {
@@ -61,7 +63,11 @@ public class GameLogicLevel extends Observable {
                 playerTank = tank;
                 isFirstTank = false;
             } else {
-                aiControllers.add(new AITankController(tank, collisionManager, this));
+                AITankController aiController = context.getBean(AITankController.class);
+                aiController.setTank(tank);
+                aiController.setLogicLevel(this);
+                aiController.addEnemy(playerTank);
+                aiControllers.add(aiController);
             }
 
             collisionManager.addTank(tank);
@@ -83,6 +89,18 @@ public class GameLogicLevel extends Observable {
 
     public void removeTank(MovableEntity tank) {
         collisionManager.removeTank(tank);
+
+        for (var controller : aiControllers) {
+            if (controller.getTank().equals(tank)) {
+                aiControllers.remove(controller);
+                break;
+            }
+        }
+
+        for (var controller: aiControllers) {
+            controller.removeEnemy(tank);
+        }
+
         notifyEntityRemoved(tank);
     }
 
@@ -108,13 +126,12 @@ public class GameLogicLevel extends Observable {
     }
 
     public void tick(float deltaTime) {
-        for (AITankController controller: aiControllers) {
-            controller.tryMove();
+        for (AITankController controller : aiControllers) {
+            controller.tryAction();
         }
         updateAllTanks(deltaTime);
 
         processBullets(deltaTime);
-
 
         List<MovableEntity> tanksToRemove = new ArrayList<>();
         for (MovableEntity tank : collisionManager.getTanks()) {
@@ -168,7 +185,6 @@ public class GameLogicLevel extends Observable {
             playerTank.shoot(this);
         }
     }
-
 
     public List<MovableEntity> getTanks() {
         return collisionManager.getTanks();

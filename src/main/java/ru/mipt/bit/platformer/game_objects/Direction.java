@@ -1,4 +1,4 @@
-package ru.mipt.bit.platformer;
+package ru.mipt.bit.platformer.game_objects;
 
 import com.badlogic.gdx.math.GridPoint2;
 
@@ -22,5 +22,17 @@ public enum Direction {
 
     public float getRotation() {
         return rotation;
+    }
+
+    public static Direction getDirectionFromRotation(float rotation) {
+        if (Math.abs(rotation - 90f) < 1f) {
+            return Direction.UP;
+        } else if (Math.abs(rotation - (-90f)) < 1f) {
+            return Direction.DOWN;
+        } else if (Math.abs(rotation - (-180f)) < 1f || Math.abs(rotation - 180f) < 1f) {
+            return Direction.LEFT;
+        } else {
+            return Direction.RIGHT;
+        }
     }
 }

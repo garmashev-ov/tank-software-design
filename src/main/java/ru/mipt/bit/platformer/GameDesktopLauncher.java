@@ -5,38 +5,48 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.g2d.Batch;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import ru.mipt.bit.platformer.game_objects.Direction;
+import ru.mipt.bit.platformer.game_objects.Field;
 import ru.mipt.bit.platformer.graphics.GameGraphicsLevel;
 import ru.mipt.bit.platformer.health.HealthProvider;
 import ru.mipt.bit.platformer.game_logic.GameLogicLevel;
 import ru.mipt.bit.platformer.map_creator.IMapCreator;
 import ru.mipt.bit.platformer.map_creator.MapCreatorFromFile;
 import ru.mipt.bit.platformer.map_creator.MapObjectsTypes;
-import ru.mipt.bit.platformer.map_creator.RandomMapCreator;
 
 
 import java.util.*;
 
 import static com.badlogic.gdx.Input.Keys.*;
 import static ru.mipt.bit.platformer.util.GdxGameUtils.*;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.stereotype.Component;
 
+@Component
 public class GameDesktopLauncher implements ApplicationListener {
 
+    @Autowired
+    @Lazy
     private Batch batch;
 
+    @Autowired
+    @Lazy
     private Field field;
+
+    @Autowired
     private GameLogicLevel logicLevel;
+    @Autowired
     private GameGraphicsLevel graphicsLevel;
 
+    @Autowired
     private HealthProvider healthProvider;
+    @Autowired
     private InputHandler inputHandler;
 
-    private List<List<MapObjectsTypes>> CreateRandomMap() {
-        Map<MapObjectsTypes, Integer> mapObjectsCount = new HashMap<>();
-        mapObjectsCount.put(MapObjectsTypes.Tree, GameConfig.TREES_COUNT);
-        mapObjectsCount.put(MapObjectsTypes.Tank, GameConfig.TOTAL_TANKS_COUNT);
-        IMapCreator mapCreator = new RandomMapCreator(GameConfig.LEVEL_TILES_WIDTH, GameConfig.LEVEL_TILES_HEIGHT, mapObjectsCount);
-        return mapCreator.CreateMap();
+    public GameDesktopLauncher() {
     }
 
     @SuppressWarnings("unused")
@@ -47,17 +57,9 @@ public class GameDesktopLauncher implements ApplicationListener {
 
     @Override
     public void create() {
-        batch = new SpriteBatch();
-        healthProvider = new HealthProvider();
-        field = new Field(GameConfig.FIELD_PATH, batch);
-        graphicsLevel = new GameGraphicsLevel(field, batch, healthProvider);
-
-        final List<List<MapObjectsTypes>> map = CreateRandomMap();
-        logicLevel = new GameLogicLevel(GameConfig.LEVEL_TILES_WIDTH, GameConfig.LEVEL_TILES_HEIGHT, map, healthProvider);
         logicLevel.subscribe(graphicsLevel);
         graphicsLevel.initializeRenderers(logicLevel.getTanks(), logicLevel.getObstacles(), logicLevel.getBullets());
 
-        inputHandler = new InputHandler();
         inputHandler.bindKey(() -> logicLevel.handleTankMovement(Direction.UP), InputHandler.PressType.WHEN_PRESSED, W, UP);
         inputHandler.bindKey(() -> logicLevel.handleTankMovement(Direction.DOWN), InputHandler.PressType.WHEN_PRESSED, S, DOWN);
         inputHandler.bindKey(() -> logicLevel.handleTankMovement(Direction.LEFT), InputHandler.PressType.WHEN_PRESSED, A, LEFT);
@@ -112,6 +114,10 @@ public class GameDesktopLauncher implements ApplicationListener {
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setWindowedMode(GameConfig.TILE_SIZE * GameConfig.LEVEL_TILES_WIDTH, GameConfig.TILE_SIZE * GameConfig.LEVEL_TILES_HEIGHT);
-        new Lwjgl3Application(new GameDesktopLauncher(), config);
+
+        ApplicationContext context = new AnnotationConfigApplicationContext(SpringConfiguration.class);
+        GameDesktopLauncher launcher = context.getBean(GameDesktopLauncher.class);
+
+        new Lwjgl3Application(launcher, config);
     }
 }

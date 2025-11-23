@@ -1,6 +1,6 @@
 package ru.mipt.bit.platformer.game_logic;
 
-import ru.mipt.bit.platformer.Direction;
+import ru.mipt.bit.platformer.game_objects.Direction;
 import ru.mipt.bit.platformer.game_objects.MovableEntity;
 
 

@@ -1,14 +1,12 @@
 package ru.mipt.bit.platformer.game_logic;
 
 import com.badlogic.gdx.math.GridPoint2;
-import ru.mipt.bit.platformer.game_objects.Bullet;
-import ru.mipt.bit.platformer.Direction;
-import ru.mipt.bit.platformer.game_objects.Entity;
-import ru.mipt.bit.platformer.game_objects.MovableEntity;
+import org.springframework.stereotype.Component;
+import ru.mipt.bit.platformer.game_objects.*;
 
 import java.util.*;
 
-
+@Component
 public class CollisionManager {
     private final List<MovableEntity> tanks;
     private final List<Entity> obstacles;
@@ -26,6 +24,11 @@ public class CollisionManager {
         this.bullets = new ArrayList<>();
     }
 
+    public void clearAll() {
+        tanks.clear();
+        obstacles.clear();
+        bullets.clear();
+    }
 
     public void addTank(MovableEntity tank) {
         tanks.add(tank);
@@ -68,14 +71,14 @@ public class CollisionManager {
         return Optional.empty();
     }
 
-    public boolean wouldCollideWithTanksAtPosition(GridPoint2 position) {
+    public Optional<Entity> wouldCollideWithTanksAtPosition(GridPoint2 position) {
         for (MovableEntity tank : tanks) {
             if (tank.getCoordinates().equals(position) || 
                 (tank.getDestinationCoordinates().equals(position) && !tank.finishedMove())) {
-                return true;
+                return Optional.of(tank);
             }
         }
-        return false;
+        return Optional.empty();
     }
 
     public boolean isWithinBounds(MovableEntity tank, Direction direction) {
@@ -136,12 +139,6 @@ public class CollisionManager {
         for (MovableEntity tank : tanks) {
             if (tank.getCoordinates().equals(bulletPos) && bullet.getShotBy() != tank) {
                 return Optional.of(tank);
-            }
-        }
-
-        for (Bullet otherBullet : bullets) {
-            if (otherBullet != bullet && otherBullet.getCoordinates().equals(bulletPos)) {
-                return Optional.of(bullet);
             }
         }
 

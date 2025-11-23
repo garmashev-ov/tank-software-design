@@ -17,12 +17,9 @@ public class GameConfig {
     public static final String BULLET_TEXTURE_PATH = "images/bullet3_30x24.png"; // Временно используем текстуру танка
     public static final String LEVEL_MAP_PATH = "level_map.txt";
     public static final String FIELD_PATH = "level.tmx";
-    
-    // Настройки пуль
-    public static final float BULLET_SPEED = 3f;
+    public static final float BULLET_SPEED = 5f;
     public static final int BULLET_DAMAGE = 20;
     public static final Duration TANK_SHOT_INTERVAL = Duration.ofMillis(500);
-    
-    // Вероятность стрельбы для AI (0.0 - 1.0)
     public static final float AI_SHOOT_PROBABILITY = 0.3f;
+    public static final int RANDOM_SEED = 42;
 }

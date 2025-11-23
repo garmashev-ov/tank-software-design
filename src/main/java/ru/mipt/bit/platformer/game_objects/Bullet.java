@@ -1,7 +1,6 @@
 package ru.mipt.bit.platformer.game_objects;
 
 import com.badlogic.gdx.math.GridPoint2;
-import ru.mipt.bit.platformer.Direction;
 
 
 public class Bullet extends MovableEntity {

@@ -6,11 +6,15 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Rectangle;
+import org.springframework.context.annotation.Scope;
+import org.springframework.stereotype.Component;
 import ru.mipt.bit.platformer.game_objects.Entity;
 import ru.mipt.bit.platformer.health.HealthComponent;
 import ru.mipt.bit.platformer.health.HealthProvider;
 
 
+@Component
+@Scope("prototype")
 public class HealthBarRendererDecorator extends RendererDecorator {
     private static final float HEALTH_BAR_HEIGHT = 5f;
     private static final float HEALTH_BAR_OFFSET_Y = 10f;
